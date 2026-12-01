@@ -47,6 +47,7 @@ export function setMode(m) {
     startHero();
   }
   $("#panel-reopen").hidden = m !== "maps" || state.panelOpen;
+  setCanonical();
   resizeMaps();
   if (m === "maps") refreshMaps();
   writeHash();
@@ -76,10 +77,14 @@ function setTheme(th) {
 }
 
 const EN_TITLE = document.title;
+// Each page (/, /maps, /history) in each language (?lang=uz) is its own canonical URL.
+function setCanonical() {
+  const path = MODE_PATHS[state.mode] ?? "/";
+  $('link[rel="canonical"]').href = `https://www.xarita-learn.online${path}${state.lang === "en" ? "" : `?lang=${state.lang}`}`;
+}
 export function applyI18n() {
   document.documentElement.lang = state.lang === "uz" ? "uz-Latn" : state.lang;
-  // Each language is its own crawlable page (?lang=uz), so its canonical points at itself.
-  $('link[rel="canonical"]').href = `https://www.xarita-learn.online/${state.lang === "en" ? "" : `?lang=${state.lang}`}`;
+  setCanonical();
   document.title = state.lang === "en" ? EN_TITLE : `Xarita — ${t("brand.tagline")}`;
   $("#lang").value = state.lang;
   $$("[data-i18n]").forEach((el) => (el.textContent = t(el.dataset.i18n)));
