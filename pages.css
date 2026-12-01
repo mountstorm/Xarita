@@ -1,0 +1,60 @@
+/* The static text pages (tools/build-pages.mjs): same paper, ink and type as the app. */
+:root {
+  --paper: #f6f2ea; --paper-2: #efe7da; --card: #fffdf8; --ink: #3b2a1a; --ink-2: #6e5a45; --line: #d9ccb6;
+  --brown: #4a3421; --red: #b3200f; --red-text: #b3200f; --amber: #e08a3c; --amber-ink: #9a5210;
+  --font-ui: "Cabin", system-ui, sans-serif; --font-display: "Fraunces", Georgia, serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #1d1914; --paper-2: #26201a; --card: #2a231c; --ink: #f0e6d6; --ink-2: #b8a68e; --line: #45392c;
+    --brown: #d9c3a3; --red: #c0331d; --red-text: #f07c64; --amber-ink: #f0a25c;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.6 var(--font-ui); }
+a { color: var(--red-text); text-underline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--amber-ink); outline-offset: 2px; }
+.skip-link { position: absolute; left: 12px; top: -60px; background: var(--brown); color: var(--paper); padding: 10px 16px; border-radius: 4px; }
+.skip-link:focus { top: 12px; }
+
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 12px max(16px, calc((100% - 860px) / 2)); border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 8px; color: var(--brown); text-decoration: none; margin-right: auto; }
+.brand span { display: flex; flex-direction: column; line-height: 1; }
+.brand b { font: 700 21px var(--font-display); }
+.brand small { font-size: 11px; color: var(--amber-ink); letter-spacing: .08em; text-transform: uppercase; margin-top: 3px; }
+.nav, .langs { display: flex; flex-wrap: wrap; gap: 2px; }
+.nav a, .langs a { color: var(--ink); text-decoration: none; padding: 10px; min-height: 44px; display: inline-flex; align-items: center; border-radius: 4px; }
+.nav a:hover, .langs a:hover { background: var(--paper-2); }
+.nav a[aria-current], .langs a[aria-current] { box-shadow: inset 0 -2px var(--red); }
+.langs a { font-weight: 600; font-size: 14px; }
+
+main { max-width: 860px; margin: 0 auto; padding: 28px 16px 48px; }
+main:focus { outline: none; }
+h1 { font: 700 clamp(30px, 5vw, 46px)/1.1 var(--font-display); color: var(--brown); margin: 8px 0 12px; letter-spacing: -.01em; }
+h2 { font: 700 23px/1.25 var(--font-display); color: var(--brown); margin: 32px 0 8px; }
+.lead { font-size: 19px; color: var(--ink-2); margin-top: 0; }
+.muted { color: var(--ink-2); }
+.crumbs { margin: 0; font-size: 14px; }
+.btn { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 20px; background: var(--red); color: #fff; font-weight: 600; text-decoration: none; border-radius: 4px; margin: 4px 12px 4px 0; }
+.btn:hover { filter: brightness(1.08); }
+code { background: var(--paper-2); padding: 1px 5px; border-radius: 3px; font-size: .9em; }
+
+.tour-list { list-style: none; padding: 0; display: grid; gap: 10px; }
+.tour-list a { display: grid; gap: 2px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 4px; background: var(--card); color: var(--ink); text-decoration: none; }
+.tour-list a:hover { border-color: var(--red); }
+.tour-list b { font: 700 19px var(--font-display); color: var(--brown); }
+.tour-list span { font-size: 15px; color: var(--ink-2); }
+
+.stops { list-style: none; padding: 0; margin: 24px 0; counter-reset: stop; }
+.stops li { border-left: 3px solid var(--amber); padding: 2px 0 6px 18px; margin: 0 0 26px; }
+.stops h2 { margin: 0 0 6px; font-size: 22px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.stop-n { font: 700 14px var(--font-ui); color: var(--paper); background: var(--brown); border-radius: 50%; width: 26px; height: 26px; display: inline-grid; place-items: center; }
+.stop-year { font: 600 15px var(--font-ui); color: var(--red-text); }
+.stop-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+.sources li { margin-bottom: 6px; }
+
+.foot { display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: center; padding: 20px 16px 28px; border-top: 1px solid var(--line); font-size: 14px; color: var(--ink-2); }
+.foot a { color: var(--ink-2); min-height: 44px; display: inline-flex; align-items: center; }
+.foot span { min-height: 44px; display: inline-flex; align-items: center; }

@@ -33,8 +33,10 @@ export async function overlayMap(it) {
     await warp.addGeoreferenceAnnotationByUrl(it.annotation);
     warp.setOpacity(+$("#ov-opacity").value);
     $("#overlay-bar").hidden = false;
+    const title = it.title || t("mapFrom", { provider: it.provider });
     $("#ov-thumb").src = it.thumb;
-    $("#ov-title").textContent = it.title || t("mapFrom", { provider: it.provider });
+    $("#ov-thumb").alt = t("card.thumbAlt", { title });
+    $("#ov-title").textContent = title;
     if (yearOf(it) && Math.abs(yearOf(it) - state.year) > 5) setYear(yearOf(it));
     writeHash();
   } catch (e) {

@@ -1,7 +1,7 @@
 import { MIN_YEAR } from "./constants.js";
 import { areaKm2, bboxOf } from "./lib/geo.js";
 import { firstSentence, maskName, plain } from "./lib/text.js";
-import { map, updateMix } from "./map.js";
+import { localName, map, updateMix } from "./map.js";
 import { neighboursOf, selectedId, setSelectedId, wikiSummary } from "./regions.js";
 import { fmtYear, state, t } from "./state.js";
 import { stopPlay } from "./timeline.js";
@@ -82,7 +82,7 @@ async function buildQuiz(r) {
         meta: t("quiz.source", { y: snapYear }),
         options: shuffle([answer, ...far]),
         answer,
-        explain: t("quiz.neighbours", { list: neighNames.slice(0, 8).join(", ") }),
+        explain: t("quiz.neighbours", { list: neighNames.slice(0, 8).map(localName).join(", ") }),
       };
     }
   }
@@ -103,7 +103,7 @@ async function buildQuiz(r) {
         meta: t("quiz.source", { y: snapYear }),
         options: shuffle([self, g.properties.NAME]),
         answer: a1 > a2 ? self : g.properties.NAME,
-        explain: t("quiz.areaFact", { a: self, x: fmtKm2(a1), b: g.properties.NAME, y: fmtKm2(a2) }),
+        explain: t("quiz.areaFact", { a: localName(self), x: fmtKm2(a1), b: localName(g.properties.NAME), y: fmtKm2(a2) }),
       };
     }
   }
@@ -116,7 +116,7 @@ async function buildQuiz(r) {
       [w2, s2, e2, n2] = bboxOf(g);
     out.click = {
       type: "click",
-      q: t("quiz.qClick", { target }),
+      q: t("quiz.qClick", { target: localName(target) }),
       target,
       fit: [Math.min(w1, w2), Math.min(s1, s2), Math.max(e1, e2), Math.max(n1, n2)],
     };
@@ -218,7 +218,7 @@ function renderQuestion() {
   if (q.type === "click") {
     html += `<div id="quiz-ask"><p class="quiz-hint">${esc(t("quiz.qClickHint"))}</p><div class="quiz-actions"><button class="btn btn-ghost btn-sm" data-action="quiz-skip">${esc(t("quiz.skip"))}</button></div></div>`;
   } else {
-    html += `<div class="quiz-opts">${q.options.map((o, k) => `<button class="q-opt" data-opt="${k}">${esc(o)}</button>`).join("")}</div>`;
+    html += `<div class="quiz-opts">${q.options.map((o, k) => `<button class="q-opt" data-opt="${k}">${esc(localName(o))}</button>`).join("")}</div>`;
   }
   $("#quiz-body").innerHTML = `${html}<div id="quiz-after"></div>`;
   if (q.type === "click") beginClick(q);
@@ -227,7 +227,7 @@ function renderQuestion() {
 export function showAfter(ok, answer, explain) {
   const last = quiz.i === quiz.questions.length - 1;
   $("#quiz-after").innerHTML = `<p class="quiz-feedback"><b class="${ok ? "ok" : "no"}">${esc(t(ok ? "quiz.correct" : "quiz.wrong"))}</b>
-    ${ok ? "" : esc(t("quiz.answerWas", { a: answer.length > 90 ? `${answer.slice(0, 90)}…` : answer }))}
+    ${ok ? "" : esc(t("quiz.answerWas", { a: answer.length > 90 ? `${answer.slice(0, 90)}…` : localName(answer) }))}
     ${explain ? `<br><span class="muted">${esc(explain)}</span>` : ""}</p>
     <div class="quiz-actions"><button class="btn btn-red btn-sm" data-action="quiz-next">${esc(t(last ? "quiz.finish" : "quiz.next"))}</button></div>`;
   $("#quiz-after [data-action]").focus();
@@ -283,7 +283,7 @@ export function quizMapClick(e) {
   endClick();
   highlightByName(q.target);
   $("#quiz-ask")?.remove();
-  showAfter(ok, q.target, ok ? "" : got ? t("quiz.clickedWrong", { got }) : t("quiz.clickedNothing"));
+  showAfter(ok, q.target, ok ? "" : got ? t("quiz.clickedWrong", { got: localName(got) }) : t("quiz.clickedNothing"));
 }
 
 export function nextQuestion() {

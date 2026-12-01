@@ -57,3 +57,35 @@ test("the service worker precaches every module the page loads", () => {
   const css = html.match(/styles\.css\?v=\d+/)[0];
   assert.ok(sw.includes(`"${css}"`), `sw.js should precache ${css}`);
 });
+
+test("every counted string has the plural forms its language needs", () => {
+  const forms = { en: ["one", "other"], uz: ["one", "other"], ru: ["one", "few", "many", "other"] };
+  const counted = Object.keys(I18N.en)
+    .filter((k) => k.endsWith(".other"))
+    .map((k) => k.slice(0, -".other".length));
+  assert.ok(counted.includes("panel.maps"));
+  for (const [lang, need] of Object.entries(forms))
+    for (const key of counted) for (const f of need) assert.ok(`${key}.${f}` in I18N[lang], `${lang} is missing ${key}.${f}`);
+});
+
+test("the index page has no hard-coded English that skips translation", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  // aria-label and title on interactive elements must come from data-i18n-attr
+  for (const m of html.matchAll(/<(button|select|input|a)\b[^>]*>/g)) {
+    const tag = m[0];
+    for (const attr of ["aria-label", "title", "placeholder"]) {
+      if (!new RegExp(`\\s${attr}="`).test(tag) || /aria-label="Xarita"/.test(tag)) continue;
+      if (/id="my-maps-btn"/.test(tag)) continue; // set from JS with the count
+      assert.match(tag, new RegExp(`data-i18n-attr="[^"]*${attr}:`), `untranslated ${attr}: ${tag.slice(0, 90)}`);
+    }
+  }
+});
+
+test("the uz/ru snapshot names are a flat table of strings", () => {
+  const names = JSON.parse(readFileSync(new URL("../data/names-v1.json", import.meta.url), "utf8"));
+  assert.ok(Object.keys(names).length > 500);
+  assert.equal(names["Russian Empire"].ru, "Российская империя");
+  // Historical names stay historical: Persia must not become "Iran".
+  assert.equal(names.Persia, undefined);
+  for (const [en, tr] of Object.entries(names)) for (const v of Object.values(tr)) assert.equal(typeof v, "string", en);
+});

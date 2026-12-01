@@ -101,5 +101,5 @@ Only `lib/`, `api/` and `tools/` are type-checked (`// @ts-check` + JSDoc, run b
 
 - **Biome**: lint (including undeclared and unused variables) and formatting
 - **tsc**: JSDoc type checking of the pure code
-- **node:test**: 31 tests, no test dependencies
+- **node:test**: 40 tests, no test dependencies
 - **Size budget**: per-file and total brotli limits

@@ -7,8 +7,9 @@ import { refreshMapsSoon, updateFavCount } from "./panel.js";
 import { wireRegionEvents } from "./regions.js";
 import { wireSearch } from "./search.js";
 import { Sources } from "./sources.js";
-import { params, state, t, toast } from "./state.js";
+import { modeFrom, params, state, t, toast } from "./state.js";
 import { setYear, wireTimeline } from "./timeline.js";
+import { startTour } from "./tours-ui.js";
 import { applyI18n, setMode, setSheet, wireUI, writeHash } from "./ui.js";
 import { $ } from "./util.js";
 import { itemFromId, openViewer } from "./viewer.js";
@@ -36,7 +37,9 @@ map.once("style.load", () => {
   applyYear(map, state.year);
   wireRegionEvents();
   if (landing) startHero();
-  else setMode(params.get("mode"));
+  else setMode(modeFrom());
+  // /maps#tour=silk-road (from the tour pages) starts that tour.
+  if (params.get("tour")) startTour(params.get("tour"));
   if (initCmp != null) setCompare(true);
   const op = params.get("op");
   if (op) $("#ov-opacity").value = op;
@@ -66,5 +69,5 @@ map.on("error", (e) => {
 
 // Offline support: the app and the borders you've seen keep working on bad school Wi-Fi.
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
-  addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
 }

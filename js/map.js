@@ -3,7 +3,7 @@ import { BASE_TINT, BASEMAP, OHM_TILES, PALETTE, SNAPSHOT_LINES_BEFORE, SNAPSHOT
 import { snapFile, snapshotFor } from "./lib/time.js";
 
 import { clearSelection } from "./regions.js";
-import { fmtYear, params, state, t, toast } from "./state.js";
+import { fmtYear, modeFrom, params, state, t, toast } from "./state.js";
 import { $, esc, hashStr } from "./util.js";
 
 // ───────── Map setup ─────────
@@ -19,7 +19,7 @@ export const MAP_OPTIONS = {
   fadeDuration: 150,
   pixelRatio: Math.min(devicePixelRatio, 2),
 };
-export const landing = !["maps", "history"].includes(params.get("mode"));
+export const landing = modeFrom() === "landing";
 // Landing starts on the first era of the globe, so no tiles are fetched for a view that's about to move.
 export const map = new maplibregl.Map({
   ...MAP_OPTIONS,
@@ -112,6 +112,7 @@ function styleHistory(m) {
   m.setPaintProperty("hist-fill", "fill-color", fillColorExpr());
   m.setPaintProperty("hist-line", "line-color", ["case", ["boolean", ["feature-state", "sel"], false], "#b3200f", c.ink]);
   m.setPaintProperty("hist-label", "text-color", c.ink);
+  m.setLayoutProperty("hist-label", "text-field", histLabelExpr());
   m.setPaintProperty("hist-label", "text-halo-color", c.halo);
   for (const id of ["ohm-adm2", "ohm-adm4"]) m.setPaintProperty(id, "line-color", c.border);
   for (const id of ["ohm-label", "ohm-label-4"]) {
@@ -285,6 +286,45 @@ export function updateMix(m, year = state.year) {
   for (const id of ["ohm-adm2", "ohm-adm4", "ohm-label", "ohm-label-4"]) vis(id, state.borders);
 }
 
+// ───────── Uzbek and Russian names for the snapshot labels ─────────
+// The snapshots only carry English names; data/names-v1.json (tools/build-names.mjs)
+// has the Uzbek/Russian Wikipedia titles where one exists. Loaded only for uz/ru.
+let names = null;
+let namesLoad = null;
+export function loadNames() {
+  namesLoad ??= fetch(`${SNAPSHOTS_URL.replace("v2/", "")}names-v1.json`)
+    .then((r) => (r.ok ? r.json() : {}))
+    .then((n) => (names = n))
+    .catch(() => {
+      namesLoad = null;
+      return {};
+    });
+  return namesLoad;
+}
+/** The snapshot name in the current language, when the data has one. */
+export const localName = (en) => (state.lang !== "en" && names?.[en]?.[state.lang]) || en;
+
+function nameLabels(d) {
+  if (!names) return;
+  for (const f of d.labels.features) {
+    const tr = names[f.properties.name];
+    if (tr) Object.assign(f.properties, tr.uz && { name_uz: tr.uz }, tr.ru && { name_ru: tr.ru });
+  }
+}
+const histLabelExpr = () => (state.lang === "en" ? ["get", "name"] : ["coalesce", ["get", `name_${state.lang}`], ["get", "name"]]);
+
+// After a language switch: fetch the names, then relabel the snapshot on screen.
+export function relabel() {
+  if (state.lang === "en") return;
+  loadNames().then(() => {
+    for (const [, p] of geoCache) p.then(nameLabels).catch(() => {});
+    for (const m of [map, cmpMap]) {
+      if (!m?._snap || !m.getSource("hist-labels")) continue;
+      geoCache.get(m._snap)?.then((d) => m._snap && m.getSource("hist-labels").setData(d.labels));
+    }
+  });
+}
+
 // ───────── Colour-tint snapshots ─────────
 const geoCache = new Map();
 
@@ -295,6 +335,7 @@ function prepGeo(d) {
     p._ci = p.NAME ? hashStr(p.NAME) % PALETTE.light.length : -1;
     p._op = p.NAME ? 0.42 : 0.2;
   }
+  nameLabels(d);
   return d;
 }
 
@@ -307,7 +348,10 @@ function loadSnapshot(s) {
           if (!r.ok) throw new Error(r.status);
           return r.json();
         })
-        .then(prepGeo)
+        .then(async (d) => {
+          if (state.lang !== "en") await loadNames();
+          return prepGeo(d);
+        })
         .catch((e) => {
           geoCache.delete(s);
           throw e;
@@ -368,13 +412,25 @@ export function retryTint() {
   applyYear(map, state.year);
 }
 
+// Borders are exact to the year; the colour tint comes from the nearest world
+// snapshot. When those years differ the pill says so and offers an explanation.
 export function updatePill() {
-  $("#pill-text").innerHTML =
-    `${esc(t("pill.borders", { year: fmtYear(state.year) }))} <span class="muted">· ${esc(t("pill.tint", { snap: fmtYear(snapshotFor(state.year)) }))}</span>`;
+  const snap = snapshotFor(state.year);
+  const differs = state.tint && snap !== state.year;
+  $("#pill-text").innerHTML = !state.tint
+    ? esc(t("pill.borders", { year: fmtYear(state.year) }))
+    : differs
+      ? `${esc(t("pill.borders", { year: fmtYear(state.year) }))} <span class="muted">· ${esc(t("pill.tint", { snap: fmtYear(snap) }))}</span>`
+      : esc(t("pill.same", { year: fmtYear(state.year) }));
+  $("#pill-info").hidden = !differs;
+  const note = $("#pill-note");
+  if (!differs) note.hidden = true;
+  note.textContent = t("pill.explain", { year: fmtYear(state.year), snap: fmtYear(snap) });
 }
 
 export function setToggle(kind, on) {
   state[kind] = on;
   $(`#${kind === "borders" ? "borders" : "tint"}-btn`).classList.toggle("on", on);
   for (const m of [map, cmpMap]) updateMix(m, m === cmpMap ? state.compareYear : state.year);
+  updatePill();
 }

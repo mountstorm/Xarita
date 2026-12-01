@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /tiles/
+
+Sitemap: https://www.xarita-learn.online/sitemap.xml

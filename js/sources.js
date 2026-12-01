@@ -1,4 +1,4 @@
-import { bboxAreaM2, intersect, langStr, normAllmaps, normLoc, pad4, parseManifest } from "./lib/catalog.js";
+import { bboxAreaM2, langStr, normAllmaps, normLoc, overlapsView, pad4, parseManifest } from "./lib/catalog.js";
 // Map sources: Allmaps (georeferenced scans from many libraries, searched by
 // area) and the Library of Congress catalogue (searched by place name).
 // Every result is normalised to one item shape so the UI never cares where it came from.
@@ -115,6 +115,7 @@ export const Sources = (() => {
       // On a full quota, drop the area cache (cheap to refetch) and try once more.
       if (!saveJSON(META_KEY, metaStore)) {
         localStorage.removeItem(AREA_KEY);
+        localStorage.removeItem(LOC_KEY);
         saveJSON(META_KEY, metaStore);
       }
     }, 500);
@@ -208,11 +209,8 @@ export const Sources = (() => {
 
   async function fetchArea(bbox, signal) {
     const [w, s, e, n] = bbox.map((v, i) => (i % 2 ? Math.max(-85, Math.min(85, v)) : Math.max(-180, Math.min(180, v))));
-    // Keep maps roughly the scale of the view: no postage-stamp city plans when
-    // zoomed out, and no world maps when zoomed into one town. The API's own
-    // area field is unreliable for large maps, so scale is judged from the
-    // control points' footprint, and a map must substantially overlap the view
-    // (which also drops the odd map with a stray control point an ocean away).
+    // The API's own area field is unreliable for large maps, so scale and
+    // coverage are judged from the control points (see overlapsView).
     const view = [w, s, e, n];
     const viewArea = bboxAreaM2(view);
     // Allmaps reads the box latitude-first: minLat,minLon,maxLat,maxLon.
@@ -222,13 +220,13 @@ export const Sources = (() => {
     const items = (Array.isArray(list) ? list : [])
       .filter((m) => m.gcps?.length >= 3 && m.resource?.id)
       .map(normAllmaps)
-      .filter((it) => {
-        const a = bboxAreaM2(it.bbox);
-        const overlap = bboxAreaM2(intersect(it.bbox, view));
-        return a <= viewArea * 60 && overlap >= Math.min(a, viewArea) * 0.25;
-      })
-      // Best scale match first, and only as many records as a panel can usefully show.
-      .sort((a, b) => Math.abs(Math.log(bboxAreaM2(a.bbox) / viewArea)) - Math.abs(Math.log(bboxAreaM2(b.bbox) / viewArea)))
+      .filter((it) => overlapsView(it, view))
+      // Best scale match first (ties by id, so the same view always keeps the
+      // same 40), and only as many records as a panel can usefully show.
+      .sort(
+        (a, b) =>
+          Math.abs(Math.log(bboxAreaM2(a.bbox) / viewArea)) - Math.abs(Math.log(bboxAreaM2(b.bbox) / viewArea)) || (a.id < b.id ? -1 : 1),
+      )
       .slice(0, 40);
     return items.map((it) => applyMeta(Object.assign(it, { pending: true })));
   }
@@ -246,7 +244,14 @@ export const Sources = (() => {
     return resolveMeta(item);
   }
 
+  // Catalogue searches for 24 hours, last 30 queries: a revisit is instant and identical.
+  const LOC_KEY = "xarita.loc.v1";
+  const LOC_TTL = 864e5,
+    LOC_MAX = 30;
   async function searchLoc({ q, from, to, signal }) {
+    const key = `${q}|${from}|${to}`;
+    const hit = loadJSON(LOC_KEY)[key];
+    if (hit && now() - hit.at < LOC_TTL) return hit.res;
     const p = new URLSearchParams({ fo: "json", c: "30", q });
     if (from != null) p.set("dates", `${pad4(from)}/${pad4(to)}`);
     let j;
@@ -258,10 +263,18 @@ export const Sources = (() => {
       p.set("c", "12");
       j = await fetchJSON(`${LOC_API}?${p}`, { signal, timeout: 15000, maxBytes: 2e7 });
     }
-    return {
+    const res = {
       items: (j.results || []).filter((x) => x.image_url?.length).map(normLoc),
       total: j.pagination?.of ?? 0,
     };
+    const all = loadJSON(LOC_KEY);
+    all[key] = { at: now(), res };
+    Object.keys(all)
+      .sort((a, b) => all[b].at - all[a].at)
+      .slice(LOC_MAX)
+      .forEach((k) => delete all[k]);
+    saveJSON(LOC_KEY, all);
+    return res;
   }
 
   async function locItem(id) {

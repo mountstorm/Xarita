@@ -1,6 +1,6 @@
 import { BASE_TINT, PALETTE } from "./constants.js";
 import { neighbours, outerRings, pointInRing } from "./lib/geo.js";
-import { map } from "./map.js";
+import { localName, map } from "./map.js";
 import { quiz, quizMapClick } from "./quiz.js";
 import { fmtYear, state, t } from "./state.js";
 import { $, esc } from "./util.js";
@@ -126,14 +126,17 @@ function selectTint(f, lngLat) {
   if (!p.NAME) return;
   // Rendered features are tile-clipped; the quiz needs the full original shape.
   const full = tintAt([lngLat.lng, lngLat.lat]) || (map._snapData?.features || []).find((x) => x.properties.NAME === p.NAME);
-  state.region = { name: p.NAME, nameEn: p.NAME, start: null, end: null, tint: full, point: [lngLat.lng, lngLat.lat] };
+  const local = localName(p.NAME);
+  const nameLocal = local !== p.NAME ? local : undefined;
+  state.region = { name: local, nameEn: p.NAME, nameLocal, start: null, end: null, tint: full, point: [lngLat.lng, lngLat.lat] };
   if (selectedId != null) map.setFeatureState({ source: "hist", id: selectedId }, { sel: false });
   selectedId = f.id;
   map.setFeatureState({ source: "hist", id: f.id }, { sel: true });
-  const partOf = p.SUBJECTO && p.SUBJECTO !== p.NAME ? ` · ${t("region.partOf", { name: p.SUBJECTO })}` : "";
+  const partOf = p.SUBJECTO && p.SUBJECTO !== p.NAME ? ` · ${t("region.partOf", { name: localName(p.SUBJECTO) })}` : "";
   showRegion({
-    name: p.NAME,
+    name: local,
     nameEn: p.NAME,
+    nameLocal,
     meta: t("region.tint", { y: fmtYear(map._snap) }) + partOf,
     swatch: p._ci >= 0 ? PALETTE[state.theme][p._ci] : BASE_TINT[state.theme].unnamed,
   });
@@ -171,7 +174,7 @@ export function wireRegionEvents() {
     }
     const name = label
       ? label.properties[`name_${state.lang}`] || label.properties.name_en || label.properties.name
-      : fill?.properties?.NAME;
+      : fill?.properties?.NAME && localName(fill.properties.NAME);
     map.getCanvas().style.cursor = name ? "pointer" : "";
     if (name && matchMedia("(hover: hover)").matches) tip.setLngLat(e.lngLat).setText(name).addTo(map);
     else tip.remove();

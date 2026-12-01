@@ -1,7 +1,8 @@
 import { NOMINATIM } from "./constants.js";
+import { sortItems as sortBy } from "./lib/catalog.js";
 import { EMPTY, map } from "./map.js";
 import { Sources } from "./sources.js";
-import { announce, favs, fmtYear, notes, state, t, toast } from "./state.js";
+import { announce, favs, fmtYear, notes, state, t, tn, toast } from "./state.js";
 import { $, $$, debounce, esc, sleep, store } from "./util.js";
 import { currentItem, syncViewerFav } from "./viewer.js";
 
@@ -17,7 +18,8 @@ export async function nominatim(path, lang = state.lang) {
   return r.json();
 }
 
-// English place name under the crosshair, used as the LoC catalogue query.
+// English place name under the crosshair (and its country), used to search the
+// LoC catalogue and to keep only records about this area.
 async function placeAtCenter() {
   const c = map.getCenter();
   const z = map.getZoom();
@@ -29,13 +31,14 @@ async function placeAtCenter() {
       nominatim(`/reverse?format=jsonv2&zoom=${level}&lat=${c.lat}&lon=${c.lng}`, "en")
         .then((j) => {
           const a = j.address || {};
-          if (level === 3) return a.country || null;
-          if (level === 5) return a.state || a.region || a.country || null;
-          return a.city || a.town || a.county || a.state || a.country || null;
+          const q =
+            level === 3 ? a.country : level === 5 ? a.state || a.region || a.country : a.city || a.town || a.county || a.state || a.country;
+          return q ? { q, country: a.country || null } : null;
         })
-        .catch(() => {
+        .catch((e) => {
+          // A failed lookup (offline, rate-limited) is not "no place here": let the panel say so.
           reverseCache.delete(key);
-          return null;
+          throw e;
         }),
     );
   }
@@ -54,16 +57,7 @@ export const refreshMapsSoon = debounce(() => refreshMaps(), 650);
 
 export const yearOf = (it) => parseInt(it.date, 10) || null;
 
-function sortItems(list) {
-  const k = state.sort;
-  return list.sort((a, b) => {
-    const ya = yearOf(a) ?? 1e9,
-      yb = yearOf(b) ?? 1e9;
-    if (k === "date") return ya - yb;
-    if (k === "-date") return (yb === 1e9 ? -1e9 : yb) - (ya === 1e9 ? -1e9 : ya);
-    return Math.abs(ya - state.year) - Math.abs(yb - state.year) || (a.src === "allmaps" ? -1 : 1);
-  });
-}
+const sortItems = (list) => sortBy(list, state.sort, state.year);
 
 function viewBbox() {
   const b = map.getBounds();
@@ -74,10 +68,13 @@ function viewBbox() {
 // record requests so they don't queue ahead of the new view's.
 let areaJob = null;
 function allmapsForView(onUpdate) {
-  const bb = viewBbox();
   const z = map.getZoom();
   const r = z < 3 ? 10 : z < 5 ? 2 : z < 8 ? 0.5 : 0.05;
-  const key = `${z.toFixed(0)}:${bb.map((v) => Math.round(v / r) * r).join(",")}`;
+  // Snap the box outwards to a grid, and ask the API for the snapped box: views
+  // that differ by a few pixels send the identical request and get identical results.
+  const [w, s, e, n] = viewBbox();
+  const bb = [Math.floor(w / r) * r, Math.floor(s / r) * r, Math.ceil(e / r) * r, Math.ceil(n / r) * r].map((v) => +v.toFixed(2));
+  const key = `${z.toFixed(0)}:${bb.join(",")}`;
   if (areaJob?.key === key) {
     areaJob.onUpdate = onUpdate;
     return areaJob.promise;
@@ -136,11 +133,13 @@ export async function refreshMaps() {
   if (to < 1) {
     cards.innerHTML = `<li class="empty"><b>${esc(t("empty.beforeTitle"))}</b>${esc(t("empty.beforeBody", { year: fmtYear(state.year) }))}</li>`;
     $("#panel-sub").textContent = "";
+    setLoading(false);
     return;
   }
   cards.innerHTML = skeletonCards();
   cards.scrollTop = 0;
-  $("#panel-sub").textContent = t("panel.reading", { done: 0, total: "…" });
+  $("#panel-sub").textContent = t("panel.searching");
+  setLoading(true);
 
   // Paint whenever anything arrives: either source's first answer, then each
   // catalogue record as it fills in.
@@ -153,6 +152,7 @@ export async function refreshMaps() {
     loc: null,
     geoFailed: false,
     locFailed: false,
+    place: null,
   };
   const paint = () => {
     if (token === panelToken) renderPanel(view);
@@ -174,8 +174,16 @@ export async function refreshMaps() {
   }
   if (view.wantLoc) {
     (async () => {
-      const q = state.query ?? (await placeAtCenter()) ?? "world";
-      view.loc = await Sources.searchLoc({ q, from, to, signal });
+      // A typed search goes straight to the catalogue. Otherwise ask about the
+      // place on screen; over open ocean there's no place, so no catalogue results
+      // (a search for "world" only brought back maps of somewhere else).
+      const place = state.query ? null : await placeAtCenter();
+      if (!state.query && !place) {
+        view.loc = { items: [], total: 0 };
+        return paint();
+      }
+      view.place = place;
+      view.loc = await Sources.searchLoc({ q: state.query ?? place.q, from, to, signal });
       paint();
     })().catch(() => {
       view.locFailed = true;
@@ -184,12 +192,25 @@ export async function refreshMaps() {
   }
 }
 
+const setLoading = (on) => $("#panel").classList.toggle("is-loading", on);
+
+// A catalogue record found by place name is kept only if the library tagged it
+// with this place or country (or names it in the title): LoC has no coordinates.
+function aboutPlace(it, place) {
+  if (!place) return true;
+  const names = [place.q, place.country].filter(Boolean).map((p) => p.toLowerCase());
+  const title = it.title.toLowerCase();
+  return names.some((p) => title.includes(p) || (it.places || []).some((x) => x.includes(p)));
+}
+
 function renderPanel(view) {
   const cards = $("#cards");
   const { from, to } = view;
   const geoSettled = !view.wantGeo || view.geoFailed || (view.geo && !view.geo.items.some((it) => it.pending));
   const locSettled = !view.wantLoc || view.loc || view.locFailed;
   const failedAll = (!view.wantGeo || view.geoFailed) && (!view.wantLoc || view.locFailed);
+  const settled = geoSettled && locSettled;
+  setLoading(!settled && !failedAll);
 
   if (failedAll) {
     lastKey = null;
@@ -200,9 +221,9 @@ function renderPanel(view) {
   }
   if (!view.geo && !view.loc) return; // still skeletons
 
-  const all = view.geo?.items || [];
-  const pending = all.filter((it) => it.pending);
-  let geo = all.filter((it) => !it.pending);
+  // Records still being read stay out of the list and slot in as they arrive;
+  // a map whose catalogue record has no title isn't listed at all.
+  let geo = (view.geo?.items || []).filter((it) => !it.pending && it.title);
   // A typed query also narrows the area results to matching titles.
   if (state.query) {
     const q = state.query.toLowerCase();
@@ -212,35 +233,37 @@ function renderPanel(view) {
     const y = yearOf(it);
     return y != null && y >= from && y <= to;
   };
-  const list = sortItems([...geo.filter(inWindow), ...(view.loc?.items || [])]);
-  const undated = geo.filter((it) => yearOf(it) == null).slice(0, 12);
-  const libs = new Set([...list, ...undated, ...pending].map((it) => it.provider)).size;
-  const settled = geoSettled && locSettled;
+  const loc = (view.loc?.items || []).filter((it) => it.title && aboutPlace(it, view.place));
+  const list = sortItems([...geo.filter(inWindow), ...loc]);
+  const undated = sortBy(
+    geo.filter((it) => yearOf(it) == null),
+    "date",
+    state.year,
+  ).slice(0, 12);
+  const near =
+    !list.length && settled
+      ? sortBy(
+          geo.filter((it) => yearOf(it) != null),
+          "near",
+          state.year,
+        ).slice(0, 12)
+      : [];
+  const shown = [...list, ...near, ...undated];
 
   let html = "";
   if (list.length) {
     html = list.map(cardHTML).join("");
-  } else if (settled) {
-    const near = geo
-      .filter((it) => yearOf(it) != null)
-      .sort((a, b) => Math.abs(yearOf(a) - state.year) - Math.abs(yearOf(b) - state.year))
-      .slice(0, 12);
-    html = near.length
-      ? `<li class="group"><b>${esc(t("empty.nearestTitle", { from: fmtYear(Math.max(from, 1)), to }))}</b>${esc(t("empty.nearestBody"))}</li>${near.map(cardHTML).join("")}`
-      : undated.length
-        ? ""
-        : `<li class="empty"><b>${esc(t("empty.noneTitle"))}</b>${esc(t("empty.noneBody"))}</li>`;
-    near.forEach((it) => (itemIndex[it.id] = it));
-  } else {
+  } else if (near.length) {
+    html = `<li class="group"><b>${esc(t("empty.nearestTitle", { from: fmtYear(Math.max(from, 1)), to }))}</b>${esc(t("empty.nearestBody"))}</li>${near.map(cardHTML).join("")}`;
+  } else if (settled && !undated.length) {
+    html = `<li class="empty"><b>${esc(t("empty.noneTitle"))}</b>${esc(t("empty.noneBody"))}</li>`;
+  } else if (!settled) {
     html = `${skeletonCards().split("</li>").slice(0, 2).join("</li>")}</li>`;
-  }
-  if (pending.length) {
-    html += `<li class="group loading"><span class="loading-dot"></span> ${esc(t("panel.reading", { done: all.length - pending.length, total: all.length }))}</li>`;
   }
   if (undated.length)
     html += `<li class="group"><b>${esc(t("card.undated"))}</b>📍 ${esc(t("card.pinned"))}</li>${undated.map(cardHTML).join("")}`;
 
-  [...list, ...undated].forEach((it) => (itemIndex[it.id] = it));
+  shown.forEach((it) => (itemIndex[it.id] = it));
   // Skip identical repaints so a card being clicked isn't swapped out from under the pointer.
   if (cards.dataset.html !== html) {
     const scroll = cards.scrollTop;
@@ -248,13 +271,16 @@ function renderPanel(view) {
     cards.scrollTop = scroll;
     cards.dataset.html = html;
   }
-  if (settled && cards.dataset.filled !== "1") announce(`${list.length} · ${t("panel.title", { place: "" }).trim()}`);
+  // The count is exactly the cards in the list, and the libraries they come from.
+  const libs = new Set(shown.map((it) => it.provider)).size;
+  const parts = shown.length
+    ? [tn("panel.maps", shown.length), list.length ? `${fmtYear(Math.max(from, 1))}–${to}` : "", tn("panel.libs", libs)]
+    : [];
+  if (!settled) parts.push(t("panel.more"));
+  const sub = parts.filter(Boolean).join(" · ");
+  $("#panel-sub").textContent = sub || (settled ? "" : t("panel.searching"));
+  if (settled && cards.dataset.filled !== "1") announce(`${t("panel.title", { place: "" }).trim()}: ${tn("panel.maps", shown.length)}`);
   cards.dataset.filled = settled ? "1" : "0";
-  const count = `${t("panel.count", { n: list.length, from: fmtYear(Math.max(from, 1)), to })} · ${t("panel.libs", { n: libs })}`;
-  const progress = view.geo
-    ? t("panel.reading", { done: all.length - pending.length, total: all.length })
-    : t("panel.reading", { done: 0, total: "…" }); // area results not back yet
-  $("#panel-sub").textContent = settled || (view.geo && !pending.length) ? count : `${count} · ${progress}`;
 }
 
 export function cardHTML(it) {
@@ -276,7 +302,7 @@ export function cardHTML(it) {
         </span>
       </div>
     </div>
-    <img class="thumb" loading="lazy" decoding="async" src="${esc(it.thumb)}" alt="" onerror="this.style.visibility='hidden'">
+    <img class="thumb" loading="lazy" decoding="async" src="${esc(it.thumb)}" alt="${esc(t("card.thumbAlt", { title }))}">
   </li>`;
 }
 
@@ -284,7 +310,8 @@ export function renderSaved() {
   const list = sortItems(Object.values(favs));
   $("#panel-place").textContent = t("panel.title", { place: t("panel.yourCollection") });
   $("#query-chip").hidden = true;
-  $("#panel-sub").textContent = t("panel.savedCount", { n: list.length });
+  setLoading(false);
+  $("#panel-sub").textContent = tn("panel.savedCount", list.length);
   $("#cards").dataset.filled = "0";
   lastKey = null;
   $("#cards").innerHTML = list.length

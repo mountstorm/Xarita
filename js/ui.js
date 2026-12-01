@@ -1,7 +1,8 @@
 import { cmpMap, placeSwipe, setCompare, setCompareYear, swipeX } from "./compare.js";
 import { LANGS } from "./constants.js";
 import { goCity, hero, layoutHero, renderHero, SHOWCASE, scheduleHero, showEra, startHero, stopHero, syncSpinButton } from "./hero.js";
-import { map, retryTint, setToggle, tintBasemap, updatePill } from "./map.js";
+import { parseYear } from "./lib/time.js";
+import { map, relabel, retryTint, setToggle, tintBasemap, updatePill } from "./map.js";
 import { fitOverlay, overlayItem, overlayMap, removeOverlay, warp } from "./overlay.js";
 import {
   cardHTML,
@@ -18,7 +19,7 @@ import {
 import { answerChoice, closeQuiz, endClick, highlightByName, nextQuestion, quiz, showAfter, startQuiz } from "./quiz.js";
 import { selectedId, setSelectedId } from "./regions.js";
 import { searchBox } from "./search.js";
-import { fmtYear, notes, state, t, toast } from "./state.js";
+import { fmtYear, MODE_PATHS, modeFrom, notes, state, t, toast } from "./state.js";
 import { buildTicks, fitTicks, setYear, startPlay, stopPlay, yearInput } from "./timeline.js";
 import { endTour, goStop, renderTourCard, renderTourList, startTour } from "./tours-ui.js";
 import { $, $$, clamp, debounce, isPhone, store } from "./util.js";
@@ -34,6 +35,7 @@ const resizeMaps = () =>
   }, 320);
 
 export function setMode(m) {
+  m = MODE_PATHS[m] ? m : "landing";
   if (state.mode === m) return;
   const prev = state.mode;
   state.mode = m;
@@ -73,8 +75,12 @@ function setTheme(th) {
   for (const m of [map, cmpMap]) if (m?.getLayer("hist-fill")) tintBasemap(m);
 }
 
+const EN_TITLE = document.title;
 export function applyI18n() {
   document.documentElement.lang = state.lang === "uz" ? "uz-Latn" : state.lang;
+  // Each language is its own crawlable page (?lang=uz), so its canonical points at itself.
+  $('link[rel="canonical"]').href = `https://www.xarita-learn.online/${state.lang === "en" ? "" : `?lang=${state.lang}`}`;
+  document.title = state.lang === "en" ? EN_TITLE : `Xarita — ${t("brand.tagline")}`;
   $("#lang").value = state.lang;
   $$("[data-i18n]").forEach((el) => (el.textContent = t(el.dataset.i18n)));
   $$("[data-i18n-html]").forEach((el) => (el.innerHTML = t(el.dataset.i18nHtml)));
@@ -84,6 +90,7 @@ export function applyI18n() {
       el.setAttribute(attr, t(key));
     }),
   );
+  $$("#window option").forEach((o) => (o.textContent = t("panel.win", { n: o.value })));
   buildTicks();
   renderTourList();
   renderTourCard();
@@ -97,10 +104,11 @@ export function applyI18n() {
 }
 
 function setLang(lang) {
-  if (!LANGS.includes(lang)) return;
+  if (!LANGS.includes(lang) || lang === state.lang) return;
   state.lang = lang;
   store.set("lang", lang);
   applyI18n();
+  relabel();
   for (const m of [map, cmpMap]) if (m?.getLayer("hist-fill")) tintBasemap(m);
   $("#region-card").hidden = true;
   resetPanelKey();
@@ -110,15 +118,16 @@ function setLang(lang) {
 
 export const syncTabs = () => $$(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === state.tab));
 
-// ───────── URL hash (every view is shareable) ─────────
+// ───────── URL (every view is shareable) ─────────
+// The mode is the path (/maps, /history), everything else is in the hash.
 export const writeHash = debounce(() => {
+  const path = MODE_PATHS[state.mode] + location.search;
   if (state.mode === "landing") {
-    history.replaceState(null, "", location.pathname + location.search);
+    history.replaceState(null, "", path);
     return;
   }
   const c = map.getCenter();
   const p = new URLSearchParams();
-  p.set("mode", state.mode);
   p.set("year", state.year);
   p.set("pos", `${map.getZoom().toFixed(2)}/${c.lat.toFixed(3)}/${c.lng.toFixed(3)}`);
   p.set("lang", state.lang);
@@ -129,8 +138,31 @@ export const writeHash = debounce(() => {
     p.set("op", $("#ov-opacity").value);
   }
   if ($("#viewer").open && state.openMap) p.set("map", state.openMap);
-  history.replaceState(null, "", `#${p.toString()}`);
+  history.replaceState(null, "", `${path}#${p.toString()}`);
 }, 250);
+
+// Someone edits the URL, or pastes a shared link into an open tab: apply it
+// without a reload. (writeHash uses replaceState, which doesn't fire this.)
+export function applyUrl() {
+  const p = new URLSearchParams(location.hash.slice(1));
+  const lang = p.get("lang") || new URLSearchParams(location.search).get("lang");
+  if (lang) setLang(lang);
+  setMode(modeFrom(p));
+  const y = parseYear(p.get("year") || "");
+  if (y != null && y !== state.year) setYear(y);
+  const pos = (p.get("pos") || "").split("/").map(Number);
+  if (pos.length === 3 && pos.every(Number.isFinite)) map.jumpTo({ zoom: pos[0], center: [pos[2], pos[1]] });
+  const q = p.get("q");
+  if ((q || null) !== state.query) {
+    state.query = q || null;
+    if (state.mode === "maps") refreshMaps();
+  }
+  const cmp = parseYear(p.get("cmp") || "");
+  if (cmp != null) setCompareYear(cmp);
+  if ((cmp != null) !== state.compare) setCompare(cmp != null);
+  const tour = p.get("tour");
+  if (tour) startTour(tour);
+}
 
 // ───────── Event wiring ─────────
 export function onAction(action, el) {
@@ -218,6 +250,12 @@ export function onAction(action, el) {
       openSheet();
       refreshMaps();
       break;
+    case "pill-info": {
+      const note = $("#pill-note");
+      note.hidden = !note.hidden;
+      el.setAttribute("aria-expanded", String(!note.hidden));
+      break;
+    }
     case "retry-borders":
       retryTint();
       break;
@@ -270,6 +308,8 @@ export function onAction(action, el) {
 }
 
 export function wireUI() {
+  addEventListener("hashchange", applyUrl);
+  addEventListener("popstate", applyUrl);
   document.addEventListener("click", (e) => {
     const go = e.target.closest("[data-go]");
     if (go) {
@@ -326,7 +366,10 @@ export function wireUI() {
   });
   cards.addEventListener("keydown", (e) => {
     const card = e.target.closest(".card[data-id]");
-    if (card && e.key === "Enter") openViewer(itemIndex[card.dataset.id]);
+    if (card && e.target === card && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      openViewer(itemIndex[card.dataset.id]);
+    }
   });
   cards.addEventListener("mouseover", (e) => {
     const card = e.target.closest(".card[data-id]");
@@ -334,6 +377,15 @@ export function wireUI() {
     if (card) loadOsd().catch(() => {});
   });
   cards.addEventListener("mouseleave", () => showFootprint(null));
+  // Keyboard users get the footprint too, when a card takes focus.
+  cards.addEventListener("focusin", (e) => {
+    const card = e.target.closest(".card[data-id]");
+    if (card && card.dataset.id !== overlayItem?.id) showFootprint(itemIndex[card.dataset.id]);
+  });
+  cards.addEventListener("focusout", () => showFootprint(null));
+  // A thumbnail that fails to load leaves an empty frame rather than a broken-image icon
+  // (a listener instead of an inline onerror, so the CSP needs no inline script).
+  cards.addEventListener("error", (e) => e.target.matches?.("img.thumb") && (e.target.style.visibility = "hidden"), true);
 
   $("#export-saved").addEventListener("click", exportSaved);
   $("#query-chip").addEventListener("click", () => {

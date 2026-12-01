@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Конфиденциальность · Xarita</title>
+  <meta name="description" content="Что Xarita хранит, чего не хранит и к каким сервисам обращается ваш браузер." />
+  <meta name="theme-color" content="#f6f2ea" />
+  <link rel="canonical" href="https://www.xarita-learn.online/ru/privacy" />
+  <link rel="alternate" hreflang="en" href="https://www.xarita-learn.online/privacy" />
+  <link rel="alternate" hreflang="uz" href="https://www.xarita-learn.online/uz/privacy" />
+  <link rel="alternate" hreflang="ru" href="https://www.xarita-learn.online/ru/privacy" />
+  <link rel="alternate" hreflang="x-default" href="https://www.xarita-learn.online/privacy" />
+  <link rel="icon" href="/favicon.ico" sizes="32x32" />
+  <link rel="icon" href="/assets/logo-mark.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Xarita" />
+  <meta property="og:title" content="Конфиденциальность" />
+  <meta property="og:description" content="Что Xarita хранит, чего не хранит и к каким сервисам обращается ваш браузер." />
+  <meta property="og:url" content="https://www.xarita-learn.online/ru/privacy" />
+  <meta property="og:image" content="https://www.xarita-learn.online/assets/og-image.jpg" />
+  <meta property="og:locale" content="ru_RU" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="stylesheet" href="/pages.css?v=1" />
+  <link href="https://fonts.googleapis.com/css2?family=Cabin:wght@400;600&family=Fraunces:opsz,wght@9..144,700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Перейти к содержанию</a>
+  <header class="top">
+    <a class="brand" href="/?lang=ru"><img src="/assets/logo-mark.svg" alt="" width="34" height="34" /><span><b>Xarita</b><small>открытый атлас времени</small></span></a>
+    <nav class="nav">
+      <a href="/maps?lang=ru">Карты</a>
+      <a href="/ru/tours">Туры</a>
+      <a href="/ru/teachers">Учителям</a>
+      <a href="/ru/about">О проекте</a>
+    </nav>
+    <nav class="langs" aria-label="Язык"><a href="/privacy" hreflang="en" lang="en">EN</a><a href="/uz/privacy" hreflang="uz" lang="uz-Latn">UZ</a><a href="/ru/privacy" hreflang="ru" lang="ru" aria-current="page">RU</a></nav>
+  </header>
+  <main id="main" tabindex="-1">
+    <h1>Конфиденциальность</h1>
+    <p>Коротко: без регистрации, без cookie, без рекламы, и всё, что вы сохраняете, остаётся на вашем устройстве.</p>
+<h2>Что хранится на вашем устройстве</h2>
+<p>Сохранённые карты, заметки, язык и тема, а также кэш каталожных записей хранятся в локальном хранилище браузера. Service worker хранит копии приложения и просмотренных данных о границах, чтобы Xarita работала без интернета. Мы ничего из этого не получаем. Очистка данных сайта в браузере всё удаляет.</p>
+<h2>Подсчёт посещений</h2>
+<p>Мы используем <a href="https://vercel.com/docs/analytics/privacy-policy">Vercel Web Analytics</a>, чтобы считать просмотры страниц и понимать, какими функциями пользуются. Он не ставит cookie и не хранит IP-адреса: посетитель распознаётся в течение одного дня по хешу запроса, который затем удаляется. Установить вашу личность по этим данным нельзя.</p>
+<h2>Сервисы, к которым обращается браузер</h2>
+<p>Карта и старые карты загружаются прямо из источников, поэтому эти сервисы видят ваш IP-адрес, как любой сайт:</p>
+<ul><li><b>OpenFreeMap</b> (современная карта) и <b>Google Fonts</b> (шрифты)</li><li>Границы <b>OpenHistoricalMap</b>, через наш сервер и с кэшем</li><li><b>Allmaps</b> и библиотеки, хранящие сканы (David Rumsey, NYPL, Национальная библиотека Шотландии, BnF и другие), а также <b>Библиотека Конгресса США</b></li><li><b>Википедия</b> для описаний регионов и <b>Nominatim</b> (OpenStreetMap) для поиска и определения места на экране</li></ul>
+<h2>Хостинг</h2>
+<p>Xarita размещена на Vercel, который ведёт обычные серверные журналы для безопасности и надёжности.</p>
+<h2>Вопросы</h2>
+<p>Создайте обращение на <a href="https://github.com/mountstorm/Xarita/issues/new">github.com/mountstorm/Xarita</a>. Обновлено 30 ноября 2026 г..</p>
+  </main>
+  <footer class="foot">
+    <span>© 2026 Мухаммад Содик и Музаффар Хайдаровы</span>
+    <a href="/ru/about">О проекте</a>
+    <a href="/ru/teachers">Учителям</a>
+    <a href="/ru/about#data">Источники данных</a>
+    <a href="/ru/privacy">Конфиденциальность</a>
+    <a href="/ru/terms">Условия</a>
+    <a href="https://github.com/mountstorm/Xarita" rel="noopener">Код на GitHub</a>
+    <a href="https://github.com/mountstorm/Xarita/issues/new" rel="noopener">Сообщить об ошибке</a>
+  </footer>
+  <script defer src="/_vercel/insights/script.js"></script>
+</body>
+</html>

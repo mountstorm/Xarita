@@ -15,7 +15,12 @@
     "check:size": "node tools/check-size.mjs",
     "bench": "node tools/bench.mjs",
     "build:data": "node tools/build-data.mjs .cache/data",
-    "verify": "npm run lint && npm run typecheck && npm test && npm run check:size"
+    "verify": "npm run lint && npm run typecheck && npm test && npm run check:size && npm run check:pages",
+    "build:pages": "node tools/build-pages.mjs",
+    "check:pages": "node tools/build-pages.mjs --check",
+    "build:names": "node tools/build-names.mjs",
+    "lighthouse": "node tools/lighthouse.mjs",
+    "deploy": "node tools/deploy.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.5",

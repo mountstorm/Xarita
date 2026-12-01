@@ -6,7 +6,7 @@
 //   so a cached copy is always correct.
 // - Map tiles and fonts: stale-while-revalidate, capped so storage can't grow forever.
 // - Library and Wikipedia APIs: never cached here; the panel caches records itself.
-const VERSION = "2026-11-19";
+const VERSION = "2026-11-30";
 const SHELL = `xarita-shell-${VERSION}`;
 const DATA = "xarita-data-v2";
 const TILES = "xarita-tiles-v1";
@@ -16,8 +16,10 @@ const MAX_TILES = 600;
 const PRECACHE = [
   "./",
   "index.html",
-  "styles.css?v=11",
+  "styles.css?v=14",
   "assets/logo-mark.svg",
+  "favicon.ico",
+  "site.webmanifest",
   "vendor/maplibre-gl-5.6.0.js",
   "vendor/maplibre-gl-5.6.0.css",
   "data/v2/basemap.json",
@@ -77,7 +79,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin === location.origin) {
     if (url.pathname.startsWith("/tiles/")) return event.respondWith(staleWhileRevalidate(req, TILES));
     if (url.pathname.startsWith("/data/") || url.pathname.startsWith("/vendor/")) return event.respondWith(cacheFirst(req, DATA));
-    if (url.pathname.startsWith("/api/")) return;
+    if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/_vercel/")) return;
     return event.respondWith(networkFirst(req));
   }
   if (TILE_HOSTS.includes(url.hostname)) event.respondWith(staleWhileRevalidate(req, TILES));

@@ -19,6 +19,8 @@
  * @property {string | null} iiif IIIF image service base
  * @property {string} [annotation] Allmaps georeference annotation (overlay-ready)
  * @property {[number, number, number, number]} [bbox] footprint, west/south/east/north
+ * @property {[number, number]} [center] median of the control points, lon/lat
+ * @property {string[]} [places] lower-cased place names from the catalogue record
  * @property {string | null} [manifestId]
  * @property {string} [viewer]
  * @property {boolean} [pending] metadata still being read
@@ -75,6 +77,15 @@ export function langStr(v, lang = "en") {
   return Array.isArray(pick) ? pick.join("; ") : String(pick ?? "");
 }
 
+/**
+ * A catalogue title without HTML or the full stop many libraries end it with.
+ * @param {unknown} s
+ */
+export const cleanTitle = (s) => stripHtml(s).replace(/[\s.,;:]+$/, "");
+
+/** @param {number[]} a */
+const median = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
+
 // ───────── Allmaps ─────────
 // Libraries whose manifests aren't linked from the annotation but follow a known pattern.
 /** @param {string} imageId @returns {string | null} */
@@ -126,8 +137,9 @@ export function normAllmaps(m) {
     provider: langStr(r.provider?.[0]?.label) || host,
     badge: BADGES[host] || host.replace(/^(www|iiif|images?)\./, "").split(".")[0],
     bbox: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
+    center: [median(xs), median(ys)],
     manifestId: manifest?.id || guessManifest(iiif),
-    title: /metadata/i.test(label) ? "" : label,
+    title: /metadata/i.test(label) ? "" : cleanTitle(label),
     date: "",
     by: "",
     url: guessHomepage(iiif),
@@ -161,7 +173,7 @@ export function parseManifest(j) {
   const title = find(/^(short title|title|titel|titre)$/) || label;
   const homepage = j.homepage?.[0]?.id || (typeof j.related === "string" ? j.related : j.related?.["@id"] || j.related?.[0]?.["@id"]) || "";
   return {
-    title: /metadata/i.test(title) ? "" : title,
+    title: /metadata/i.test(title) ? "" : cleanTitle(title),
     date: year,
     by: find(/author|creator|cartographer|maker|auteur|contributor|vervaardiger|urheber|engraver/),
     url: homepage,
@@ -179,6 +191,54 @@ export function bboxAreaM2([w, s, e, n]) {
 
 /** @param {number[]} a @param {number[]} b */
 export const intersect = (a, b) => [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])];
+
+/**
+ * Does a georeferenced map belong in this view? It must be roughly the view's
+ * scale (no world maps when zoomed into one town) and really cover the area:
+ * a map centred in the view needs a quarter of itself (or of the view) on
+ * screen; one centred elsewhere has to cover at least half the view and have a
+ * tenth of its own footprint on screen. The centre
+ * is the median control point, so one stray point an ocean away doesn't count.
+ * @param {{ bbox?: number[], center?: number[] }} item
+ * @param {number[]} view west, south, east, north
+ */
+export function overlapsView(item, view) {
+  if (!item.bbox) return false;
+  const a = bboxAreaM2(item.bbox);
+  const viewArea = bboxAreaM2(view);
+  if (!a || !viewArea || a > viewArea * 60) return false;
+  const overlap = bboxAreaM2(intersect(item.bbox, view));
+  if (!overlap) return false;
+  const [x, y] = item.center ?? [(item.bbox[0] + item.bbox[2]) / 2, (item.bbox[1] + item.bbox[3]) / 2];
+  const centred = x >= view[0] && x <= view[2] && y >= view[1] && y <= view[3];
+  if (centred) return overlap >= Math.min(a, viewArea) * 0.25;
+  // Centred elsewhere: it must still cover half the view, with a real share of itself on screen.
+  return overlap >= viewArea * 0.5 && overlap >= a * 0.1;
+}
+
+/**
+ * The same view always lists the same maps in the same order: every tie is
+ * broken, down to the id, so the order never depends on which record arrived first.
+ * @param {MapItem[]} list
+ * @param {"near" | "date" | "-date"} sort
+ * @param {number} year
+ * @returns {MapItem[]}
+ */
+export function sortItems(list, sort, year) {
+  /** @param {MapItem} it */
+  const key = (it) => {
+    const y = Number.parseInt(it.date, 10);
+    if (Number.isNaN(y)) return Number.POSITIVE_INFINITY;
+    return sort === "date" ? y : sort === "-date" ? -y : Math.abs(y - year);
+  };
+  return [...list].sort(
+    (a, b) =>
+      key(a) - key(b) ||
+      (a.src === b.src ? 0 : a.src === "allmaps" ? -1 : 1) ||
+      a.title.localeCompare(b.title) ||
+      (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+  );
+}
 
 // ───────── Library of Congress ─────────
 /** @param {string} s */
@@ -206,7 +266,7 @@ export function normLoc(r) {
     src: "loc",
     provider: "Library of Congress",
     badge: "LoC",
-    title: String(Array.isArray(r.title) ? r.title[0] : r.title || "").replace(/[\s.]+$/, ""),
+    title: cleanTitle(Array.isArray(r.title) ? r.title[0] : r.title || ""),
     date: (r.date || r.dates?.[0] || "").toString().slice(0, 4),
     by,
     thumb: imgs[0] || "",
@@ -215,6 +275,7 @@ export function normLoc(r) {
     url: (r.url || r.id || "").replace(/^http:/, "https:"),
     desc: (Array.isArray(r.description) ? r.description.join(" ") : r.description || "").slice(0, 600),
     tags: (r.location || []).slice(0, 8),
+    places: [...(r.location || []), ...(r.location_country || [])].map((/** @type {string} */ p) => String(p).toLowerCase()),
   };
 }
 

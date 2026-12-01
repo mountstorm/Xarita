@@ -1,6 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bboxAreaM2, intersect, langStr, normAllmaps, normLoc, parseManifest } from "../js/lib/catalog.js";
+import {
+  bboxAreaM2,
+  cleanTitle,
+  intersect,
+  langStr,
+  normAllmaps,
+  normLoc,
+  overlapsView,
+  parseManifest,
+  sortItems,
+} from "../js/lib/catalog.js";
 
 test("IIIF labels collapse to one string, v2 or v3", () => {
   assert.equal(langStr("Plain"), "Plain");
@@ -33,7 +43,7 @@ const rumsey = {
 
 test("a v2 manifest yields title, year, author and homepage", () => {
   const m = parseManifest(rumsey);
-  assert.equal(m.title, "The World On Mercator's Projection.");
+  assert.equal(m.title, "The World On Mercator's Projection");
   assert.equal(m.date, "1812");
   assert.equal(m.by, "Pinkerton, John, 1758-1826");
   assert.equal(m.url, "https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~3840~370032");
@@ -101,4 +111,62 @@ test("view maths: box area and overlap", () => {
   const equatorDegree = bboxAreaM2([0, -0.5, 1, 0.5]);
   assert.ok(Math.abs(equatorDegree - 111320 * 110540) / equatorDegree < 0.001);
   assert.deepEqual(intersect([0, 0, 10, 10], [5, 5, 20, 20]), [5, 5, 10, 10]);
+});
+
+test("titles lose the closing full stop libraries add", () => {
+  assert.equal(cleanTitle("Persia and Afghanistan."), "Persia and Afghanistan");
+  assert.equal(cleanTitle("<i>Turkestan</i> ; "), "Turkestan");
+  assert.equal(cleanTitle("Map of Bukhara"), "Map of Bukhara");
+});
+
+// Central Asia at about zoom 5: Caspian to the Tian Shan.
+const CENTRAL_ASIA = [52, 33, 76, 48];
+
+test("a map whose area is on screen is kept", () => {
+  // A plan of Tashkent, well inside the view.
+  assert.ok(overlapsView({ bbox: [69.1, 41.2, 69.4, 41.4], center: [69.24, 41.3] }, CENTRAL_ASIA));
+  // A map of Turkestan, centred on screen and bigger than the view.
+  assert.ok(overlapsView({ bbox: [48, 30, 82, 52], center: [65, 41] }, CENTRAL_ASIA));
+});
+
+test("a map centred elsewhere that only clips the edge of the view is dropped", () => {
+  // A map of India reaching up into Afghanistan: a corner of it is on screen, but it isn't about this area.
+  assert.equal(overlapsView({ bbox: [60, 5, 98, 38], center: [79, 22] }, CENTRAL_ASIA), false);
+  // Entirely off screen.
+  assert.equal(overlapsView({ bbox: [100, 20, 120, 40], center: [110, 30] }, CENTRAL_ASIA), false);
+});
+
+test("one stray control point doesn't pull a map into the view", () => {
+  // Footprint stretched by a bad point, but the median of the points is in Brazil.
+  assert.equal(overlapsView({ bbox: [-60, -30, 70, 45], center: [-50, -15] }, CENTRAL_ASIA), false);
+});
+
+test("world maps are dropped when zoomed into one region", () => {
+  assert.equal(overlapsView({ bbox: [-180, -80, 180, 80], center: [60, 40] }, [69.1, 41.2, 69.4, 41.4]), false);
+});
+
+test("the same maps always come out in the same order", () => {
+  /** @param {string} id @param {string} date @param {string} [title] @param {"allmaps" | "loc"} [src] */
+  const it = (id, date, title = "Map", src = "allmaps") => /** @type {any} */ ({ id, date, title, src });
+  const items = [
+    it("c", "1880"),
+    it("a", "1880"),
+    it("b", "1870", "Zeta"),
+    it("d", ""),
+    it("e", "1890", "Alpha", "loc"),
+    it("f", "1870", "Alpha"),
+  ];
+  const orders = [items, [...items].reverse(), [items[3], items[0], items[5], items[1], items[4], items[2]]].map((l) =>
+    sortItems(l, "near", 1880)
+      .map((x) => x.id)
+      .join(""),
+  );
+  assert.equal(new Set(orders).size, 1, orders.join(" vs "));
+  assert.equal(orders[0], "acfbed"); // 1880s by id, then 10 years off by title, undated last
+  assert.equal(
+    sortItems(items, "-date", 1880)
+      .map((x) => x.id)
+      .join(""),
+    "eacfbd",
+  );
 });

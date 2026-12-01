@@ -13,18 +13,18 @@ export const SHOWCASE = [
   { year: 1914, center: [20, 45] },
   { year: 1991, center: [62, 48] },
 ];
-// Starting points on every inhabited continent.
+// Starting points on every inhabited continent, oldest first, so the row reads as a timeline.
 export const CITIES = [
+  { key: "cairo", year: 1250, center: [31.24, 30.04], zoom: 5 },
+  { key: "timbuktu", year: 1350, center: [-3.0, 16.77], zoom: 4.5 },
   { key: "samarkand", year: 1400, center: [66.97, 39.65], zoom: 5.5 },
-  { key: "sf", year: 1849, center: [-122.42, 37.77], zoom: 8 },
+  { key: "istanbul", year: 1453, center: [28.97, 41.01], zoom: 6 },
   { key: "tenochtitlan", year: 1519, center: [-99.13, 19.43], zoom: 6 },
   { key: "cusco", year: 1530, center: [-71.97, -13.53], zoom: 5 },
-  { key: "timbuktu", year: 1350, center: [-3.0, 16.77], zoom: 4.5 },
-  { key: "cairo", year: 1250, center: [31.24, 30.04], zoom: 5 },
-  { key: "istanbul", year: 1453, center: [28.97, 41.01], zoom: 6 },
-  { key: "delhi", year: 1650, center: [77.2, 28.6], zoom: 5 },
   { key: "kyoto", year: 1600, center: [135.77, 35.01], zoom: 6 },
+  { key: "delhi", year: 1650, center: [77.2, 28.6], zoom: 5 },
   { key: "sydney", year: 1788, center: [151.21, -33.87], zoom: 6 },
+  { key: "sf", year: 1849, center: [-122.42, 37.77], zoom: 8 },
 ];
 
 /** The index of the era the landing page starts on (Timur's Samarkand, 1400). */
