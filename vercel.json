@@ -8,7 +8,7 @@
     },
     {
       "source": "/(maps|history)",
-      "destination": "/index.html"
+      "destination": "/"
     }
   ],
   "headers": [
