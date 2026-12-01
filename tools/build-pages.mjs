@@ -82,8 +82,8 @@ function page({ lang, path, title, desc, body, jsonld }) {
   <meta property="og:image" content="${SITE}/assets/og-image.jpg" />
   <meta property="og:locale" content="${OG_LOCALE[lang]}" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="stylesheet" href="/pages.css?v=1" />
-  <link href="https://fonts.googleapis.com/css2?family=Cabin:wght@400;600&family=Fraunces:opsz,wght@9..144,700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <link rel="preload" href="/vendor/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/pages.css?v=2" />
 ${jsonld ? `  <script type="application/ld+json">${JSON.stringify(jsonld)}</script>\n` : ""}</head>
 <body>
   <a class="skip-link" href="#main">${esc(t(lang, "skip"))}</a>

@@ -4,9 +4,9 @@
 //   the cached copy is the fallback when the connection drops.
 // - data/ and vendor/: cache first. Those paths are versioned and served immutable,
 //   so a cached copy is always correct.
-// - Map tiles and fonts: stale-while-revalidate, capped so storage can't grow forever.
+// - Map tiles: stale-while-revalidate, capped so storage can't grow forever.
 // - Library and Wikipedia APIs: never cached here; the panel caches records itself.
-const VERSION = "2026-11-30";
+const VERSION = "2026-11-30b";
 const SHELL = `xarita-shell-${VERSION}`;
 const DATA = "xarita-data-v2";
 const TILES = "xarita-tiles-v1";
@@ -16,12 +16,14 @@ const MAX_TILES = 600;
 const PRECACHE = [
   "./",
   "index.html",
-  "styles.css?v=14",
+  "styles.css?v=15",
   "assets/logo-mark.svg",
   "favicon.ico",
   "site.webmanifest",
   "vendor/maplibre-gl-5.6.0.js",
   "vendor/maplibre-gl-5.6.0.css",
+  "vendor/fonts/cabin-latin.woff2",
+  "vendor/fonts/fraunces-latin.woff2",
   "data/v2/basemap.json",
   "data/v2/world_1400.json",
   "js/main.js",
@@ -50,7 +52,7 @@ const PRECACHE = [
   "js/lib/catalog.js",
 ];
 
-const TILE_HOSTS = ["tiles.openfreemap.org", "fonts.gstatic.com", "fonts.googleapis.com"];
+const TILE_HOSTS = ["tiles.openfreemap.org"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

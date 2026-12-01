@@ -22,8 +22,8 @@
   <meta property="og:image" content="https://www.xarita-learn.online/assets/og-image.jpg" />
   <meta property="og:locale" content="ru_RU" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="stylesheet" href="/pages.css?v=1" />
-  <link href="https://fonts.googleapis.com/css2?family=Cabin:wght@400;600&family=Fraunces:opsz,wght@9..144,700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <link rel="preload" href="/vendor/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/pages.css?v=2" />
 </head>
 <body>
   <a class="skip-link" href="#main">Перейти к содержанию</a>
@@ -46,7 +46,7 @@
 <p>Мы используем <a href="https://vercel.com/docs/analytics/privacy-policy">Vercel Web Analytics</a>, чтобы считать просмотры страниц и понимать, какими функциями пользуются. Он не ставит cookie и не хранит IP-адреса: посетитель распознаётся в течение одного дня по хешу запроса, который затем удаляется. Установить вашу личность по этим данным нельзя.</p>
 <h2>Сервисы, к которым обращается браузер</h2>
 <p>Карта и старые карты загружаются прямо из источников, поэтому эти сервисы видят ваш IP-адрес, как любой сайт:</p>
-<ul><li><b>OpenFreeMap</b> (современная карта) и <b>Google Fonts</b> (шрифты)</li><li>Границы <b>OpenHistoricalMap</b>, через наш сервер и с кэшем</li><li><b>Allmaps</b> и библиотеки, хранящие сканы (David Rumsey, NYPL, Национальная библиотека Шотландии, BnF и другие), а также <b>Библиотека Конгресса США</b></li><li><b>Википедия</b> для описаний регионов и <b>Nominatim</b> (OpenStreetMap) для поиска и определения места на экране</li></ul>
+<ul><li><b>OpenFreeMap</b> (современная карта; шрифты загружаются с самого Xarita)</li><li>Границы <b>OpenHistoricalMap</b>, через наш сервер и с кэшем</li><li><b>Allmaps</b> и библиотеки, хранящие сканы (David Rumsey, NYPL, Национальная библиотека Шотландии, BnF и другие), а также <b>Библиотека Конгресса США</b></li><li><b>Википедия</b> для описаний регионов и <b>Nominatim</b> (OpenStreetMap) для поиска и определения места на экране</li></ul>
 <h2>Хостинг</h2>
 <p>Xarita размещена на Vercel, который ведёт обычные серверные журналы для безопасности и надёжности.</p>
 <h2>Вопросы</h2>

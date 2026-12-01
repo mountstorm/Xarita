@@ -37,7 +37,7 @@ export const PAGE = {
 <p>We use <a href="https://vercel.com/docs/analytics/privacy-policy">Vercel Web Analytics</a> to count page views and see which features are used. It sets no cookies and stores no IP addresses: a visitor is recognised for one day by a hash of the request, which is then discarded. We can't identify you from it.</p>
 <h2>Services your browser contacts</h2>
 <p>The map and the old maps come straight from their sources, so these services see your IP address like any website you visit:</p>
-<ul><li><b>OpenFreeMap</b> (today's map) and <b>Google Fonts</b> (typefaces)</li><li><b>OpenHistoricalMap</b> borders, fetched through our own server and cached</li><li><b>Allmaps</b> and the libraries that hold the scans (David Rumsey, NYPL, the National Library of Scotland, BnF and others), and the <b>Library of Congress</b></li><li><b>Wikipedia</b> for region summaries, and <b>Nominatim</b> (OpenStreetMap) when you search or the panel looks up the place on screen</li></ul>
+<ul><li><b>OpenFreeMap</b> (today's map; the typefaces are served by Xarita itself)</li><li><b>OpenHistoricalMap</b> borders, fetched through our own server and cached</li><li><b>Allmaps</b> and the libraries that hold the scans (David Rumsey, NYPL, the National Library of Scotland, BnF and others), and the <b>Library of Congress</b></li><li><b>Wikipedia</b> for region summaries, and <b>Nominatim</b> (OpenStreetMap) when you search or the panel looks up the place on screen</li></ul>
 <h2>Hosting</h2>
 <p>Xarita is hosted on Vercel, which keeps standard server logs for security and reliability.</p>
 <h2>Questions</h2>
@@ -91,7 +91,7 @@ export const PAGE = {
 <p>Sahifa koʻrishlar sonini va qaysi imkoniyatlardan foydalanilishini bilish uchun <a href="https://vercel.com/docs/analytics/privacy-policy">Vercel Web Analytics</a> ishlatamiz. U cookie qoʻymaydi va IP manzillarni saqlamaydi: tashrif buyuruvchi bir kun davomida soʻrovdan olingan xesh orqali tanib olinadi, soʻng u oʻchiriladi. Bu orqali sizni aniqlab boʻlmaydi.</p>
 <h2>Brauzeringiz murojaat qiladigan xizmatlar</h2>
 <p>Xarita va eski xaritalar toʻgʻridan-toʻgʻri manbalaridan olinadi, shuning uchun bu xizmatlar har qanday sayt kabi IP manzilingizni koʻradi:</p>
-<ul><li><b>OpenFreeMap</b> (bugungi xarita) va <b>Google Fonts</b> (shriftlar)</li><li><b>OpenHistoricalMap</b> chegaralari, oʻz serverimiz orqali olinadi va keshlanadi</li><li><b>Allmaps</b> va skanlarni saqlovchi kutubxonalar (David Rumsey, NYPL, Shotlandiya milliy kutubxonasi, BnF va boshqalar) hamda <b>AQSh Kongress kutubxonasi</b></li><li>Hudud tavsiflari uchun <b>Vikipediya</b>, qidiruv va ekrandagi joyni aniqlash uchun <b>Nominatim</b> (OpenStreetMap)</li></ul>
+<ul><li><b>OpenFreeMap</b> (bugungi xarita; shriftlar Xarita’ning oʻzidan yuklanadi)</li><li><b>OpenHistoricalMap</b> chegaralari, oʻz serverimiz orqali olinadi va keshlanadi</li><li><b>Allmaps</b> va skanlarni saqlovchi kutubxonalar (David Rumsey, NYPL, Shotlandiya milliy kutubxonasi, BnF va boshqalar) hamda <b>AQSh Kongress kutubxonasi</b></li><li>Hudud tavsiflari uchun <b>Vikipediya</b>, qidiruv va ekrandagi joyni aniqlash uchun <b>Nominatim</b> (OpenStreetMap)</li></ul>
 <h2>Xosting</h2>
 <p>Xarita Vercel’da joylashgan; u xavfsizlik va barqarorlik uchun odatiy server jurnallarini yuritadi.</p>
 <h2>Savollar</h2>
@@ -143,7 +143,7 @@ export const PAGE = {
 <p>Мы используем <a href="https://vercel.com/docs/analytics/privacy-policy">Vercel Web Analytics</a>, чтобы считать просмотры страниц и понимать, какими функциями пользуются. Он не ставит cookie и не хранит IP-адреса: посетитель распознаётся в течение одного дня по хешу запроса, который затем удаляется. Установить вашу личность по этим данным нельзя.</p>
 <h2>Сервисы, к которым обращается браузер</h2>
 <p>Карта и старые карты загружаются прямо из источников, поэтому эти сервисы видят ваш IP-адрес, как любой сайт:</p>
-<ul><li><b>OpenFreeMap</b> (современная карта) и <b>Google Fonts</b> (шрифты)</li><li>Границы <b>OpenHistoricalMap</b>, через наш сервер и с кэшем</li><li><b>Allmaps</b> и библиотеки, хранящие сканы (David Rumsey, NYPL, Национальная библиотека Шотландии, BnF и другие), а также <b>Библиотека Конгресса США</b></li><li><b>Википедия</b> для описаний регионов и <b>Nominatim</b> (OpenStreetMap) для поиска и определения места на экране</li></ul>
+<ul><li><b>OpenFreeMap</b> (современная карта; шрифты загружаются с самого Xarita)</li><li>Границы <b>OpenHistoricalMap</b>, через наш сервер и с кэшем</li><li><b>Allmaps</b> и библиотеки, хранящие сканы (David Rumsey, NYPL, Национальная библиотека Шотландии, BnF и другие), а также <b>Библиотека Конгресса США</b></li><li><b>Википедия</b> для описаний регионов и <b>Nominatim</b> (OpenStreetMap) для поиска и определения места на экране</li></ul>
 <h2>Хостинг</h2>
 <p>Xarita размещена на Vercel, который ведёт обычные серверные журналы для безопасности и надёжности.</p>
 <h2>Вопросы</h2>
